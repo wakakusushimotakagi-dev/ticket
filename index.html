@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>観戦チケット申し込み | SAGA Hisamitsu Springs</title>
+<style>
+  /* ===================== リセット ===================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    background: #f0f4f8;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* ===================== ヘッダー ===================== */
+  .header {
+    background: #003087;
+    padding: 20px 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg,
+      #003087 0%, #003087 30%,
+      #E8447A 30%, #E8447A 50%,
+      #5BA4E0 50%, #5BA4E0 70%,
+      #003087 70%);
+  }
+  .header-org {
+    font-size: 11px;
+    color: #93b4e8;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .header-sub {
+    font-size: 13px;
+    color: #ccdcff;
+    margin-top: 6px;
+  }
+
+  /* ===================== コンテンツ ===================== */
+  .content { padding: 20px 16px; }
+
+  /* ===================== 在庫カード ===================== */
+  .stock-card {
+    background: #003087;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+  .stock-label {
+    font-size: 11px;
+    color: #93b4e8;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .stock-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .stock-num {
+    font-size: 42px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .stock-num.low { color: #E8447A; }
+  .stock-unit { font-size: 16px; color: #ccdcff; }
+  .stock-note { font-size: 11px; color: #93b4e8; margin-top: 6px; }
+
+  /* ===================== セクションラベル ===================== */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #555;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+
+  /* ===================== 試合カード ===================== */
+  .game-list { display: flex; flex-direction: column; gap: 10px; }
+  .game-card {
+    background: #fff;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .game-card:active { transform: scale(0.98); }
+  .game-card.selected {
+    border-color: #003087;
+    box-shadow: 0 0 0 4px rgba(0,48,135,0.08);
+  }
+  .game-card.closed {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .game-card.past {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .game-date {
+    font-size: 12px;
+    color: #E8447A;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .game-vs {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a2e;
+    line-height: 1.4;
+  }
+  .game-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .game-stock {
+    font-size: 12px;
+    color: #888;
+  }
+  .game-stock strong { color: #003087; }
+  .game-stock.low strong { color: #E8447A; }
+  .status-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .badge-open { background: #e8f4e8; color: #2d7d2d; }
+  .badge-closed { background: #f0f0f0; color: #888; }
+  .badge-past { background: #f0f0f0; color: #aaa; }
+
+  /* ===================== 申込フォーム ===================== */
+  .form-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    margin-top: 20px;
+  }
+  .form-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #003087;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eee;
+  }
+  .field-row { margin-bottom: 16px; }
+  .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .required {
+    background: #E8447A;
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .field-input {
+    width: 100%;
+    height: 48px;
+    border: 1.5px solid #dde3ee;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 16px;
+    background: #f7f9fc;
+    color: #1a1a2e;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    -webkit-appearance: none;
+  }
+  .field-input:focus {
+    border-color: #003087;
+    background: #fff;
+  }
+  .field-input.error { border-color: #E8447A; }
+
+  /* 枚数ボタン */
+  .qty-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .qty-btn {
+    width: 48px;
+    height: 48px;
+    border: 1.5px solid #dde3ee;
+    border-radius: 10px;
+    background: #f7f9fc;
+    font-size: 22px;
+    color: #003087;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 400;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s;
+  }
+  .qty-btn:active { background: #e0e8f8; }
+  .qty-display {
+    flex: 1;
+    height: 48px;
+    border: 1.5px solid #003087;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 22px;
+    font-weight: 600;
+    color: #003087;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qty-max { font-size: 12px; color: #999; text-align: center; margin-top: 6px; }
+
+  /* 送信ボタン */
+  .submit-btn {
+    width: 100%;
+    height: 54px;
+    background: #003087;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 600;
+    margin-top: 20px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .submit-btn:active { transform: scale(0.98); }
+  .submit-btn:disabled {
+    background: #b0bcd8;
+    cursor: not-allowed;
+  }
+  .submit-btn::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #E8447A, #5BA4E0, #E8447A);
+  }
+  .submit-btn:disabled::after { display: none; }
+
+  .caution-note {
+    font-size: 12px;
+    color: #999;
+    text-align: center;
+    margin-top: 12px;
+    line-height: 1.7;
+  }
+
+  /* エラーメッセージ */
+  .error-msg {
+    font-size: 12px;
+    color: #E8447A;
+    margin-top: 4px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ===================== ローディング ===================== */
+  .loading-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 0;
+    gap: 12px;
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid #dde3ee;
+    border-top-color: #003087;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: #888; }
+
+  /* ===================== 完了画面 ===================== */
+  .complete-wrap {
+    display: none;
+    background: #fff;
+    border-radius: 16px;
+    padding: 32px 20px;
+    text-align: center;
+    margin-top: 20px;
+  }
+  .complete-wrap.show { display: block; }
+  .complete-icon {
+    width: 64px; height: 64px;
+    background: #003087;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+  .complete-icon svg { width: 32px; height: 32px; }
+  .complete-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #003087;
+    margin-bottom: 10px;
+  }
+  .complete-body {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.8;
+  }
+
+  /* ===================== アラート ===================== */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .alert.show { display: block; }
+  .alert-error { background: #fff0f3; color: #c0002a; border: 1px solid #ffc0cc; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-org">若楠自治会 × SAGA Hisamitsu Springs</div>
+  <div class="header-title">観戦チケット<br>お申し込み</div>
+  <div class="header-sub">試合を選んでお申し込みください</div>
+</div>
+
+<div class="content" id="mainContent">
+  <div class="loading-wrap" id="loadingView">
+    <div class="spinner"></div>
+    <div class="loading-text">試合情報を読み込み中...</div>
+  </div>
+</div>
+
+<!-- 申込完了画面（初期は非表示） -->
+<div class="content" id="completeContent" style="display:none;">
+  <div class="complete-wrap show">
+    <div class="complete-icon">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M6 16L13 23L26 9" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="complete-title">申し込み完了</div>
+    <div class="complete-body" id="completeBody">
+      ご登録のメールアドレスに<br>確認メールをお送りしました。<br><br>
+      チケットのお渡しについては<br>自治会よりご連絡いたします。
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ★ ここだけ書き換えてください ★
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyhsJHfeCChE_Cj6x0IF5yRCWyLVAQQsVvW2cchJ-gw-eqA95lzDvYQqX93UwrIHAgl/exec';
+// ============================================================
+
+let games = [];
+let selectedGameId = null;
+let qty = 1;
+
+// ------------------------------------------------------------
+// 起動時：試合一覧を取得
+// ------------------------------------------------------------
+async function init() {
+  try {
+    const res  = await fetch(GAS_URL);
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message);
+    games = data.games;
+    renderAll();
+  } catch (err) {
+    document.getElementById('mainContent').innerHTML = `
+      <div class="alert alert-error show">
+        試合情報の読み込みに失敗しました。<br>時間をおいて再度お試しください。
+      </div>`;
+  }
+}
+
+// ------------------------------------------------------------
+// 画面全体を描画
+// ------------------------------------------------------------
+function renderAll() {
+  const openGames = games.filter(g => !g.isPast);
+  if (!selectedGameId) {
+    const first = openGames.find(g => g.isOpen);
+    if (first) selectedGameId = first.id;
+  }
+  const selected = games.find(g => g.id === selectedGameId);
+
+  const html = `
+    ${renderStockCard(selected)}
+    <div class="section-label">試合を選ぶ</div>
+    <div class="game-list">${openGames.map(renderGameCard).join('')}</div>
+    ${selected && selected.isOpen ? renderForm() : ''}
+  `;
+
+  document.getElementById('mainContent').innerHTML = html;
+
+  // イベント再バインド
+  document.querySelectorAll('.game-card[data-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      const g = games.find(x => x.id === el.dataset.id);
+      if (!g || !g.isOpen) return;
+      selectedGameId = g.id;
+      qty = 1;
+      renderAll();
+    });
+  });
+
+  const minusBtn = document.getElementById('qtyMinus');
+  const plusBtn  = document.getElementById('qtyPlus');
+  if (minusBtn) minusBtn.addEventListener('click', () => changeQty(-1));
+  if (plusBtn)  plusBtn.addEventListener('click',  () => changeQty(1));
+
+  const form = document.getElementById('applyForm');
+  if (form) form.addEventListener('submit', handleSubmit);
+}
+
+// ------------------------------------------------------------
+// 在庫カード
+// ------------------------------------------------------------
+function renderStockCard(game) {
+  if (!game) return `
+    <div class="stock-card">
+      <div class="stock-label">選択中の試合 残りチケット</div>
+      <div class="stock-row"><div class="stock-num">—</div></div>
+    </div>`;
+  const isLow = game.remaining <= 5;
+  return `
+    <div class="stock-card">
+      <div class="stock-label">選択中の試合 残りチケット</div>
+      <div class="stock-row">
+        <div class="stock-num ${isLow ? 'low' : ''}">${game.remaining}</div>
+        <div class="stock-unit">枚</div>
+      </div>
+      <div class="stock-note">${game.matchup}</div>
+    </div>`;
+}
+
+// ------------------------------------------------------------
+// 試合カード
+// ------------------------------------------------------------
+function renderGameCard(g) {
+  let cardClass = 'game-card';
+  let badge = '';
+  let stockClass = 'game-stock';
+  if (g.isPast) {
+    cardClass += ' past';
+    badge = '<span class="status-badge badge-past">終了</span>';
+  } else if (!g.isOpen) {
+    cardClass += ' closed';
+    badge = '<span class="status-badge badge-closed">受付終了</span>';
+  } else {
+    badge = '<span class="status-badge badge-open">受付中</span>';
+    if (g.remaining <= 5) stockClass += ' low';
+  }
+  if (g.id === selectedGameId) cardClass += ' selected';
+  return `
+    <div class="${cardClass}" data-id="${g.id}">
+      <div class="game-date">${g.date}（${g.dayOfWeek}）</div>
+      <div class="game-vs">${g.matchup}</div>
+      <div class="game-footer">
+        <div class="${stockClass}">残り <strong>${g.remaining}</strong> 枚</div>
+        ${badge}
+      </div>
+    </div>`;
+}
+
+// ------------------------------------------------------------
+// 申込フォーム
+// ------------------------------------------------------------
+function renderForm() {
+  const game   = games.find(g => g.id === selectedGameId);
+  const maxQty = Math.min(game ? game.remaining : 1, 10);
+  return `
+    <div class="form-card">
+      <div class="form-title">申込者情報を入力</div>
+      <div class="alert alert-error" id="formAlert"></div>
+      <form id="applyForm" novalidate>
+        <div class="field-row">
+          <div class="field-label">お名前 <span class="required">必須</span></div>
+          <input class="field-input" type="text" id="fieldName" placeholder="山田 花子" autocomplete="name">
+          <div class="error-msg" id="errName">お名前を入力してください</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">電話番号 <span class="required">必須</span></div>
+          <input class="field-input" type="tel" id="fieldPhone" placeholder="090-0000-0000" autocomplete="tel">
+          <div class="error-msg" id="errPhone">電話番号を入力してください</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">メールアドレス <span class="required">必須</span></div>
+          <input class="field-input" type="email" id="fieldEmail" placeholder="example@mail.com" autocomplete="email">
+          <div class="error-msg" id="errEmail">正しいメールアドレスを入力してください</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">希望枚数 <span class="required">必須</span></div>
+          <div class="qty-wrap">
+            <button type="button" class="qty-btn" id="qtyMinus">－</button>
+            <div class="qty-display" id="qtyDisplay">${qty}</div>
+            <button type="button" class="qty-btn" id="qtyPlus">＋</button>
+          </div>
+          <div class="qty-max">最大 ${maxQty} 枚まで</div>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">申し込む</button>
+        <div class="caution-note">
+          キャンセルはお受けできません。<br>
+          申し込み完了後、確認メールをお送りします。
+        </div>
+      </form>
+    </div>`;
+}
+
+// ------------------------------------------------------------
+// 枚数変更
+// ------------------------------------------------------------
+function changeQty(delta) {
+  const game   = games.find(g => g.id === selectedGameId);
+  const maxQty = Math.min(game ? game.remaining : 1, 10);
+  qty = Math.max(1, Math.min(maxQty, qty + delta));
+  const el = document.getElementById('qtyDisplay');
+  if (el) el.textContent = qty;
+}
+
+// ------------------------------------------------------------
+// フォーム送信
+// ------------------------------------------------------------
+async function handleSubmit(e) {
+  e.preventDefault();
+  if (!validateForm()) return;
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '送信中...';
+
+  const name  = document.getElementById('fieldName').value.trim();
+  const phone = document.getElementById('fieldPhone').value.trim();
+  const email = document.getElementById('fieldEmail').value.trim();
+  const game  = games.find(g => g.id === selectedGameId);
+
+  try {
+    const res = await fetch(GAS_URL, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ gameId: selectedGameId, name, phone, email, qty })
+    });
+    const data = await res.json();
+
+    if (data.status === 'ok') {
+      showComplete(name, game, qty);
+    } else if (data.status === 'sold_out') {
+      showAlert(data.message);
+      await init(); // 最新の在庫情報に更新
+    } else {
+      showAlert('エラーが発生しました。時間をおいて再度お試しください。');
+    }
+  } catch {
+    showAlert('送信に失敗しました。通信環境をご確認ください。');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '申し込む';
+    }
+  }
+}
+
+// ------------------------------------------------------------
+// バリデーション
+// ------------------------------------------------------------
+function validateForm() {
+  let ok = true;
+  const name  = document.getElementById('fieldName');
+  const phone = document.getElementById('fieldPhone');
+  const email = document.getElementById('fieldEmail');
+
+  [name, phone, email].forEach(el => {
+    el.classList.remove('error');
+  });
+  ['errName','errPhone','errEmail'].forEach(id => {
+    document.getElementById(id).classList.remove('show');
+  });
+
+  if (!name.value.trim()) {
+    name.classList.add('error');
+    document.getElementById('errName').classList.add('show');
+    ok = false;
+  }
+  if (!phone.value.trim()) {
+    phone.classList.add('error');
+    document.getElementById('errPhone').classList.add('show');
+    ok = false;
+  }
+  if (!email.value.trim() || !/\S+@\S+\.\S+/.test(email.value)) {
+    email.classList.add('error');
+    document.getElementById('errEmail').classList.add('show');
+    ok = false;
+  }
+  return ok;
+}
+
+// ------------------------------------------------------------
+// アラート表示
+// ------------------------------------------------------------
+function showAlert(msg) {
+  const el = document.getElementById('formAlert');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  window.scrollTo({ top: el.offsetTop - 20, behavior: 'smooth' });
+}
+
+// ------------------------------------------------------------
+// 完了画面
+// ------------------------------------------------------------
+function showComplete(name, game, qty) {
+  document.getElementById('mainContent').style.display    = 'none';
+  document.getElementById('completeContent').style.display = 'block';
+  document.getElementById('completeBody').innerHTML = `
+    <strong>${name} 様</strong><br><br>
+    ${game.date}（${game.dayOfWeek}）<br>
+    ${game.matchup}<br>
+    <strong>${qty} 枚</strong> のお申し込みを受け付けました。<br><br>
+    ご登録のメールアドレスに確認メールをお送りしました。<br><br>
+    チケットのお渡しについては<br>自治会よりご連絡いたします。
+  `;
+}
+
+// ------------------------------------------------------------
+// 起動
+// ------------------------------------------------------------
+init();
+</script>
+</body>
+</html>
